@@ -22,6 +22,11 @@ async function main(): Promise<void> {
     const db = new AxiomDatabase(dbPath);
     const app = await buildServer({ db, logger: true });
 
+    // Limpieza de ejercicios viejos: al arrancar y cada hora.
+    db.pruneExercises();
+    const prune = setInterval(() => db.pruneExercises(), 60 * 60 * 1000);
+    prune.unref();
+
     // Solo escucha en esta computadora. Para publicarla hara falta HTTPS
     // (proxy inverso o hosting) y login de usuarios.
     await app.listen({ host: "127.0.0.1", port });

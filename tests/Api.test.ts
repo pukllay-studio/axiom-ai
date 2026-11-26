@@ -354,3 +354,31 @@ test("migracion: una base de datos antigua sin user_id se actualiza", async () =
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test("pruneExercises borra los ejercicios viejos y conserva los recientes", async () => {
+    const { app, db } = await setup();
+    const { cookie } = await register(app);
+    const make = async () =>
+        (await app.inject({ method: "POST", url: "/api/me/exercises", headers: { cookie } })).json().exerciseId as string;
+    const viejo = await make();
+    const reciente = await make();
+    const hace10Dias = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (db as any).db.prepare("UPDATE exercises SET created_at = ? WHERE id = ?").run(hace10Dias, viejo);
+
+    assert.equal(db.pruneExercises(7), 1);
+    assert.equal(db.getExercise(viejo), undefined);
+    assert.ok(db.getExercise(reciente));
+    assert.equal(db.pruneExercises(7), 0);
+});
+
+test("crear ejercicios tiene su propio limite: la peticion 31 en un minuto recibe 429", async () => {
+    const { app } = await setup();
+    const { cookie } = await register(app);
+    const codes: number[] = [];
+    for (let i = 0; i < 31; i++) {
+        codes.push((await app.inject({ method: "POST", url: "/api/me/exercises", headers: { cookie } })).statusCode);
+    }
+    assert.equal(codes.slice(0, 30).every((c) => c === 201), true);
+    assert.equal(codes[30], 429);
+});

@@ -27,7 +27,31 @@ export interface ServerOptions {
     scrypt?: ScryptParams;
     /** Duracion de la sesion en ms (por defecto 7 dias). */
     sessionTtlMs?: number;
+    /**
+     * Activar SOLO si el servidor esta detras de un proxy (Render, Fly, Nginx)
+     * y no se puede llegar a el por otra via.
+     *
+     * Sin esto, Fastify ve la IP del proxy en todas las peticiones: el limite
+     * "por IP" se vuelve un unico contador compartido, y basta con que cinco
+     * personas intenten entrar en un minuto para que la sexta quede fuera.
+     *
+     * Con esto activado, Fastify cree lo que diga la cabecera X-Forwarded-For.
+     * Si el servidor es alcanzable directamente, cualquiera puede falsificarla
+     * y saltarse el limite: por eso viene apagado por defecto.
+     */
+    trustProxy?: boolean | string[];
     logger?: boolean;
+}
+
+/**
+ * Solo se confia en proxies de red privada/loopback. Con `true`, Fastify toma la
+ * IP MAS A LA IZQUIERDA de X-Forwarded-For, que el cliente puede falsificar y asi
+ * saltarse el limite de intentos. Con esta lista toma la primera IP que no sea
+ * del proxy, es decir, la que el proxy realmente vio.
+ */
+function detrasDeProxy(): boolean | string[] {
+    const v = (process.env.AXIOM_TRUST_PROXY ?? "").trim().toLowerCase();
+    return v === "1" || v === "true" ? ["loopback", "linklocal", "uniquelocal"] : false;
 }
 
 declare module "fastify" {
@@ -77,6 +101,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     const app = Fastify({
         logger: options.logger ?? false,
         bodyLimit: 16 * 1024,
+        trustProxy: options.trustProxy ?? detrasDeProxy(),
         ajv: { customOptions: { removeAdditional: false, coerceTypes: false } }
     });
 
@@ -246,7 +271,10 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
 
     // El servidor elige el contenido y guarda la respuesta correcta:
     // el cliente nunca la recibe.
-    app.post("/api/me/exercises", { preHandler: requireUser }, async (request, reply) => {
+    app.post(
+        "/api/me/exercises",
+        { preHandler: requireUser, config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+        async (request, reply) => {
         const student = myStudent(request);
         if (!student) return reply.code(404).send({ error: "No encontrado." });
         const contentId = education.selectContent(student.profile);

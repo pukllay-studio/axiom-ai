@@ -300,6 +300,17 @@ export class AxiomDatabase {
         return Number(result.changes) === 1;
     }
 
+    /**
+     * Borra ejercicios creados hace mas de `days` dias (respondidos o no).
+     * Sin esto la tabla crece sin limite: cada POST /api/me/exercises agrega una fila.
+     * Devuelve cuantas filas borro.
+     */
+    public pruneExercises(days = 7): number {
+        const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+        const result = this.db.prepare("DELETE FROM exercises WHERE created_at < ?").run(cutoff);
+        return Number(result.changes);
+    }
+
     // ---- Mensajes del tutor -----------------------------------------------
 
     public addMessage(studentId: string, message: AxiomMessage): void {
