@@ -22,9 +22,14 @@ async function main(): Promise<void> {
     const db = new AxiomDatabase(dbPath);
     const app = await buildServer({ db, logger: true });
 
-    // Limpieza de ejercicios viejos: al arrancar y cada hora.
-    db.pruneExercises();
-    const prune = setInterval(() => db.pruneExercises(), 60 * 60 * 1000);
+    // Limpieza de ejercicios viejos y del historial del tutor (ultimos 100 por
+    // estudiante, lo mismo que muestra GET /api/me/messages): al arrancar y cada hora.
+    const limpiar = () => {
+        db.pruneExercises();
+        db.pruneMessages(100);
+    };
+    limpiar();
+    const prune = setInterval(limpiar, 60 * 60 * 1000);
     prune.unref();
 
     // Solo escucha en esta computadora. Para publicarla hara falta HTTPS

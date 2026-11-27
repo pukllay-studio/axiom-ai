@@ -340,6 +340,26 @@ export class AxiomDatabase {
             .map((r) => ({ role: r.role, content: r.content, createdAt: r.created_at }));
     }
 
+    /**
+     * Deja solo los ultimos `keep` mensajes de cada estudiante y borra el resto.
+     * Sin esto la tabla crece sin limite (2 filas por pregunta al tutor) y se guarda
+     * para siempre lo que escribe un nino, aunque la API solo muestra los ultimos 100.
+     * Devuelve cuantas filas borro.
+     */
+    public pruneMessages(keep = 100): number {
+        const result = this.db
+            .prepare(
+                `DELETE FROM messages WHERE id IN (
+                    SELECT id FROM (
+                        SELECT id, ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY id DESC) AS n
+                        FROM messages
+                    ) WHERE n > ?
+                )`
+            )
+            .run(keep);
+        return Number(result.changes);
+    }
+
     public deleteMessages(studentId: string): number {
         const result = this.db
             .prepare("DELETE FROM messages WHERE student_id = ?")
