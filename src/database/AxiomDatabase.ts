@@ -84,7 +84,10 @@ const MIGRATIONS = [
         content TEXT NOT NULL,
         created_at TEXT NOT NULL
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_messages_student ON messages(student_id, id)`
+    `CREATE INDEX IF NOT EXISTS idx_messages_student ON messages(student_id, id)`,
+    // pruneExercises() y createSession() borran por fecha: sin indice recorren toda la tabla
+    `CREATE INDEX IF NOT EXISTS idx_exercises_created ON exercises(created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at)`
 ];
 
 function hashToken(token: string): string {
@@ -126,6 +129,8 @@ export class AxiomDatabase {
         this.db = new DatabaseSync(filePath);
         this.db.exec("PRAGMA foreign_keys = ON");
         this.db.exec("PRAGMA journal_mode = WAL");
+        // Espera hasta 5 s si otro proceso (p. ej. create-admin) tiene la base bloqueada, en vez de fallar con SQLITE_BUSY
+        this.db.exec("PRAGMA busy_timeout = 5000");
         for (const sql of MIGRATIONS) {
             this.db.exec(sql);
         }
