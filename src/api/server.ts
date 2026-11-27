@@ -218,7 +218,18 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
                 return reply.code(409).send({ error: "No se pudo crear la cuenta." });
             }
             const passwordHash = await hashPassword(request.body.password, scryptParams);
-            const { user } = db.createUser(email, passwordHash, "STUDENT", name);
+            // emailExists() y createUser() quedan separados por el await del hash: dos registros
+            // simultaneos con el mismo correo pasan ambos la comprobacion y el segundo rompe
+            // el UNIQUE de la base. Se responde igual que arriba, no con un 500.
+            let user: StoredUser;
+            try {
+                ({ user } = db.createUser(email, passwordHash, "STUDENT", name));
+            } catch (error) {
+                if (String((error as Error).message).includes("UNIQUE constraint failed: users.email")) {
+                    return reply.code(409).send({ error: "No se pudo crear la cuenta." });
+                }
+                throw error;
+            }
             setSessionCookie(reply, user.id);
             return reply.code(201).send({ id: user.id, email: user.email, role: user.role, name });
         }

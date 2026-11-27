@@ -397,3 +397,13 @@ test("pruneMessages deja solo los ultimos N mensajes de cada estudiante", async 
     assert.deepEqual(db.getRecentMessages(idB, 10).map((m) => m.content), ["b1", "b2"]);
     assert.equal(db.pruneMessages(3), 0);
 });
+
+test("dos registros simultaneos con el mismo correo: uno 201 y el otro 409, nunca 500", async () => {
+    const { app } = await setup();
+    const payload = { email: "doble@example.com", password: PASSWORD, name: "Ana" };
+    const [r1, r2] = await Promise.all([
+        app.inject({ method: "POST", url: "/api/auth/register", payload }),
+        app.inject({ method: "POST", url: "/api/auth/register", payload })
+    ]);
+    assert.deepEqual([r1.statusCode, r2.statusCode].sort(), [201, 409]);
+});
