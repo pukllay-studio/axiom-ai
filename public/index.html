@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AXIOM AI — Tutor</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">AXIOM <span>AI</span></div>
+        <div id="userbar" class="userbar hidden">
+            <span id="user-email"></span>
+            <button id="logout" class="btn-ghost" type="button">Salir</button>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <!-- Pantalla de acceso -->
+        <section id="view-auth" class="card auth">
+            <div class="tabs">
+                <button id="tab-login" class="tab active" type="button">Entrar</button>
+                <button id="tab-register" class="tab" type="button">Crear cuenta</button>
+            </div>
+
+            <form id="form-login" class="form">
+                <label>Correo
+                    <input type="email" name="email" autocomplete="email" required maxlength="254">
+                </label>
+                <label>Contraseña
+                    <input type="password" name="password" autocomplete="current-password" required>
+                </label>
+                <button class="btn" type="submit">Entrar</button>
+            </form>
+
+            <form id="form-register" class="form hidden">
+                <label>Nombre
+                    <input type="text" name="name" required maxlength="60">
+                </label>
+                <label>Correo
+                    <input type="email" name="email" autocomplete="email" required maxlength="254">
+                </label>
+                <label>Contraseña (mínimo 10 caracteres)
+                    <input type="password" name="password" autocomplete="new-password" required minlength="10" maxlength="128">
+                </label>
+                <button class="btn" type="submit">Crear cuenta</button>
+            </form>
+
+            <p id="auth-msg" class="msg" role="alert"></p>
+        </section>
+
+        <!-- App -->
+        <section id="view-app" class="hidden">
+            <nav class="appnav">
+                <button class="navbtn active" data-tab="practicar" type="button">Practicar</button>
+                <button class="navbtn" data-tab="tutor" type="button">Tutor</button>
+                <button class="navbtn" data-tab="progreso" type="button">Progreso</button>
+            </nav>
+
+            <!-- Practicar -->
+            <div id="tab-practicar" class="pane card">
+                <div id="ex-empty">
+                    <p>Pon a prueba lo que sabes.</p>
+                    <button id="new-exercise" class="btn" type="button">Nuevo ejercicio</button>
+                </div>
+                <div id="ex-box" class="hidden">
+                    <div class="ex-meta"><span id="ex-topic"></span><span id="ex-diff" class="pill"></span></div>
+                    <h2 id="ex-question"></h2>
+                    <form id="form-answer" class="row">
+                        <input type="number" id="ex-answer" step="any" required inputmode="decimal">
+                        <button class="btn" type="submit">Responder</button>
+                    </form>
+                    <div id="ex-result" class="result hidden"></div>
+                    <button id="ex-next" class="btn-ghost hidden" type="button">Siguiente ejercicio</button>
+                </div>
+            </div>
+
+            <!-- Tutor -->
+            <div id="tab-tutor" class="pane card hidden">
+                <div id="chat-log" class="chat-log"></div>
+                <form id="form-chat" class="row">
+                    <input type="text" id="chat-input" placeholder="Pregúntale al tutor…" maxlength="4000" autocomplete="off" required>
+                    <button class="btn" type="submit">Enviar</button>
+                </form>
+                <button id="chat-clear" class="btn-ghost" type="button">Borrar conversación</button>
+            </div>
+
+            <!-- Progreso -->
+            <div id="tab-progreso" class="pane card hidden">
+                <div class="stats">
+                    <div class="stat"><span id="st-level" class="stat-v"></span><span class="stat-l">Nivel</span></div>
+                    <div class="stat"><span id="st-done" class="stat-v"></span><span class="stat-l">Ejercicios</span></div>
+                    <div class="stat"><span id="st-acc" class="stat-v"></span><span class="stat-l">Precisión</span></div>
+                </div>
+                <div id="st-contents"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/app.js"></script>
+</body>
+</html>

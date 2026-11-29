@@ -1,6 +1,9 @@
+import path from "node:path";
+
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
+import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 
 import { AxiomAI, MAX_HISTORY_MESSAGES, MAX_MESSAGE_LENGTH } from "../ai/AxiomAI";
@@ -17,6 +20,10 @@ import {
 
 export interface ServerOptions {
     db: AxiomDatabase;
+    /** Servir la interfaz web estática (por defecto sí). */
+    serveWeb?: boolean;
+    /** Carpeta de la web (por defecto <cwd>/public). */
+    webDir?: string;
     /** Crea una instancia de AxiomAI (inyectable para tests). */
     createAxiom?: () => AxiomAI;
     /** Peticiones por minuto por IP (global). */
@@ -106,15 +113,34 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     });
 
     await app.register(cookie);
+    // CSP estricta: la web solo carga recursos del mismo origen, sin inline.
     await app.register(helmet, {
         contentSecurityPolicy: {
-            directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] }
+            directives: {
+                defaultSrc: ["'none'"],
+                scriptSrc: ["'self'"],
+                styleSrc: ["'self'"],
+                imgSrc: ["'self'", "data:"],
+                fontSrc: ["'self'"],
+                connectSrc: ["'self'"],
+                baseUri: ["'none'"],
+                formAction: ["'self'"],
+                frameAncestors: ["'none'"],
+                objectSrc: ["'none'"]
+            }
         }
     });
     await app.register(rateLimit, {
         max: options.rateLimitPerMinute ?? 100,
         timeWindow: "1 minute"
     });
+
+    // Interfaz web (archivos estáticos del mismo origen, para que la cookie
+    // de sesión funcione sin CORS). Se puede desactivar con serveWeb: false.
+    if (options.serveWeb !== false) {
+        const webDir = options.webDir ?? path.join(process.cwd(), "public");
+        await app.register(fastifyStatic, { root: webDir, index: ["index.html"] });
+    }
 
     // ---- Sesion: identifica al usuario a partir de la cookie ---------------
     app.addHook("onRequest", async (request) => {
