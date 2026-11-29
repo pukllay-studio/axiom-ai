@@ -382,3 +382,18 @@ test("crear ejercicios tiene su propio limite: la peticion 31 en un minuto recib
     assert.equal(codes.slice(0, 30).every((c) => c === 201), true);
     assert.equal(codes[30], 429);
 });
+
+test("pruneMessages deja solo los ultimos N mensajes de cada estudiante", async () => {
+    const { app, db } = await setup();
+    const a = await register(app, "a@example.com");
+    const b = await register(app, "b@example.com");
+    const idA = db.getStudentIdForUser(a.user.id) as string;
+    const idB = db.getStudentIdForUser(b.user.id) as string;
+    for (let i = 1; i <= 5; i++) db.addMessage(idA, { role: "user", content: `a${i}` });
+    for (let i = 1; i <= 2; i++) db.addMessage(idB, { role: "user", content: `b${i}` });
+
+    assert.equal(db.pruneMessages(3), 2);
+    assert.deepEqual(db.getRecentMessages(idA, 10).map((m) => m.content), ["a3", "a4", "a5"]);
+    assert.deepEqual(db.getRecentMessages(idB, 10).map((m) => m.content), ["b1", "b2"]);
+    assert.equal(db.pruneMessages(3), 0);
+});
