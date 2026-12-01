@@ -67,7 +67,7 @@ test("web: si el servidor no responde, el chat no se queda bloqueado", async () 
     await wait();
     const input = get("chat-input");
     input.value = "hola";
-    await get("form-chat").handlers.submit[0]({ preventDefault() {} });
+    await get("form-chat").handlers.submit![0]!({ preventDefault() {} });
     assert.equal(chatCalls, 1);
     assert.equal(input.disabled, false, "el campo de chat debe reactivarse");
 });
@@ -79,7 +79,7 @@ test("web: sin red, el login muestra error en vez de quedarse en 'Entrando…'",
     });
     await wait();
     const form = get("form-login");
-    await form.handlers.submit[0]({
+    await form.handlers.submit![0]!({
         preventDefault() {},
         target: { email: { value: "a@b.c" }, password: { value: "x" }, reset() {} }
     });
@@ -94,7 +94,7 @@ test("web: sesión caducada (401) devuelve a la pantalla de acceso", async () =>
     });
     await wait();
     assert.equal(get("view-app").hiddenClass, false);
-    await get("new-exercise").handlers.click[0]({});
+    await get("new-exercise").handlers.click![0]!({});
     assert.equal(get("view-app").hiddenClass, true);
     assert.equal(get("view-auth").hiddenClass, false);
 });
