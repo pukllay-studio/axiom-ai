@@ -7,15 +7,30 @@
 const $ = (id) => document.getElementById(id);
 
 async function api(path, { method = "GET", body } = {}) {
-    const res = await fetch(path, {
-        method,
-        credentials: "same-origin",
-        headers: body ? { "Content-Type": "application/json" } : undefined,
-        body: body ? JSON.stringify(body) : undefined
-    });
+    let res;
+    try {
+        res = await fetch(path, {
+            method,
+            credentials: "same-origin",
+            headers: body ? { "Content-Type": "application/json" } : undefined,
+            body: body ? JSON.stringify(body) : undefined
+        });
+    } catch {
+        // Servidor caído o sin red: devolver un error normal para que la
+        // pantalla no se quede bloqueada ("Entrando…", chat desactivado).
+        return { ok: false, status: 0, data: { error: "No hay conexión con el servidor. Inténtalo de nuevo." } };
+    }
     let data = null;
     try { data = await res.json(); } catch { /* sin cuerpo */ }
+    // Sesión caducada o cerrada en otra pestaña: volver al acceso.
+    if (res.status === 401 && !path.startsWith("/api/auth/") && path !== "/api/me") backToAuth();
     return { ok: res.ok, status: res.status, data };
+}
+
+function backToAuth() {
+    show($("view-app"), false);
+    show($("view-auth"), true);
+    setAuthMsg("Tu sesión caducó. Entra de nuevo.", "err");
 }
 
 function show(el, visible) { el.classList.toggle("hidden", !visible); }
@@ -209,6 +224,9 @@ async function loadProgress() {
 
 // ---------- Arranque: ¿hay sesión? ----------
 async function enterApp() {
+    // Otro usuario puede entrar en la misma pestaña: no reutilizar su chat.
+    chatLoaded = false;
+    $("chat-log").textContent = "";
     show($("view-auth"), false);
     show($("view-app"), true);
     const r = await api("/api/me");
