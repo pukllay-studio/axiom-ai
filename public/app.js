@@ -208,10 +208,11 @@ async function loadProgress() {
 }
 
 // ---------- Arranque: ¿hay sesión? ----------
-async function enterApp() {
+// `me` es la respuesta de /api/me si ya se pidió, para no pedirla dos veces.
+async function enterApp(me) {
     show($("view-auth"), false);
     show($("view-app"), true);
-    const r = await api("/api/me");
+    const r = me ?? await api("/api/me");
     if (r.ok) {
         $("user-email").textContent = r.data.email;
         show($("userbar"), true);
@@ -220,7 +221,7 @@ async function enterApp() {
 
 async function boot() {
     const r = await api("/api/me");
-    if (r.ok) await enterApp();
+    if (r.ok) await enterApp(r);
     else { show($("view-auth"), true); show($("view-app"), false); }
 }
 boot();
