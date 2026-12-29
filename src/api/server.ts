@@ -336,13 +336,16 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
             if (!student || !stored || stored.studentId !== student.id) {
                 return reply.code(404).send({ error: "No encontrado." });
             }
-            if (!db.markExerciseAnswered(stored.id)) {
+            if (stored.answeredAt) {
                 return reply.code(409).send({ error: "Este ejercicio ya fue respondido." });
             }
             const { exercise } = stored;
             const result = education.evaluateAnswer(exercise, request.body.answer);
             student.profile.registerAnswer(result.correct, exercise.difficulty, exercise.contentId);
-            db.saveStudentProfile(student.id, student.profile);
+            // Marca + perfil en una transaccion: si falla el guardado, el intento no se pierde.
+            if (!db.recordAnswer(stored.id, student.id, student.profile)) {
+                return reply.code(409).send({ error: "Este ejercicio ya fue respondido." });
+            }
             return {
                 correct: result.correct,
                 message: result.message,

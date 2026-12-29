@@ -207,6 +207,29 @@ test("ejercicio: no expone la respuesta, no se responde dos veces y otro usuario
     assert.equal(me.json().progress.correctAnswers, 1);
 });
 
+test("ejercicio: si falla el guardado del perfil, el intento no se pierde y se puede reintentar", async () => {
+    const { app, db } = await setup();
+    const ana = await register(app, "ana@ejemplo.com");
+    const created = await app.inject({ method: "POST", url: "/api/me/exercises", headers: { cookie: ana.cookie } });
+    const { exerciseId } = created.json();
+    const correct = db.getExercise(exerciseId)?.exercise.answer;
+    const url = `/api/exercises/${exerciseId}/answer`;
+
+    const original = db.saveStudentProfile.bind(db);
+    db.saveStudentProfile = () => {
+        throw new Error("disco lleno");
+    };
+    const fallo = await app.inject({ method: "POST", url, headers: { cookie: ana.cookie }, payload: { answer: correct } });
+    assert.equal(fallo.statusCode, 500);
+    assert.equal(db.getExercise(exerciseId)?.answeredAt, null, "el ejercicio no debe quedar marcado");
+
+    db.saveStudentProfile = original;
+    const reintento = await app.inject({ method: "POST", url, headers: { cookie: ana.cookie }, payload: { answer: correct } });
+    assert.equal(reintento.statusCode, 200);
+    const me = await app.inject({ method: "GET", url: "/api/me", headers: { cookie: ana.cookie } });
+    assert.equal(me.json().progress.correctAnswers, 1);
+});
+
 test("respuesta incorrecta devuelve los pasos de la explicacion", async () => {
     const { app } = await setup();
     const { cookie } = await register(app);

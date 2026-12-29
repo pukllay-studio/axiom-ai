@@ -306,6 +306,27 @@ export class AxiomDatabase {
     }
 
     /**
+     * Marca el ejercicio como respondido Y guarda el perfil en una sola transaccion.
+     * Si el guardado falla se revierte la marca: el alumno puede reintentar
+     * en vez de perder el intento. Devuelve false si ya estaba respondido.
+     */
+    public recordAnswer(exerciseId: string, studentId: string, profile: StudentProfile): boolean {
+        this.db.exec("BEGIN IMMEDIATE");
+        try {
+            if (!this.markExerciseAnswered(exerciseId)) {
+                this.db.exec("ROLLBACK");
+                return false;
+            }
+            this.saveStudentProfile(studentId, profile);
+            this.db.exec("COMMIT");
+            return true;
+        } catch (error) {
+            this.db.exec("ROLLBACK");
+            throw error;
+        }
+    }
+
+    /**
      * Borra ejercicios creados hace mas de `days` dias (respondidos o no).
      * Sin esto la tabla crece sin limite: cada POST /api/me/exercises agrega una fila.
      * Devuelve cuantas filas borro.
